@@ -290,8 +290,12 @@ export class PaymentProcessor {
     const processors = await storage.getAllProcessors();
     const healthMetrics = await storage.getLatestHealthMetrics();
     
+    // Convert health metrics array to Map for O(1) lookup instead of O(n) find
+    // This reduces overall complexity from O(n*m) to O(n+m)
+    const metricsMap = new Map(healthMetrics.map(m => [m.processorId, m]));
+    
     return processors.map(processor => {
-      const metrics = healthMetrics.find(m => m.processorId === processor.id);
+      const metrics = metricsMap.get(processor.id);
       const avgResponseTime = metrics ? parseFloat(metrics.avgResponseTime) : 0;
       
       return {
